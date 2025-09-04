@@ -18,12 +18,39 @@ export default function Step2Client({ shipmentId }: Step2ClientProps) {
   const router = useRouter();
   const [rates, setRates] = useState<Rate[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [redirectingToLabel, setRedirectingToLabel] = useState(false);
   const [purchasing, startPurchasing] = useTransition();
 
   useEffect(() => {
     if (!shipmentId) {
       setLoading(false);
       return;
+    }
+
+    // Check if label was already purchased for this shipment
+    const existingLabel = sessionStorage.getItem(`label:${shipmentId}`);
+    if (existingLabel) {
+      try {
+        const labelData = JSON.parse(existingLabel);
+        setRedirectingToLabel(true);
+        toast.success("Label already purchased! Redirecting to print...");
+        
+        // Redirect to label preview
+        const params = new URLSearchParams({
+          shipmentId: shipmentId,
+          url: labelData.labelUrl,
+          format: labelData.labelFormat,
+          tracking: labelData.trackingCode,
+        });
+        
+        setTimeout(() => {
+          router.push(`/label?${params.toString()}`);
+        }, 1000);
+        return;
+      } catch (error) {
+        console.error("Failed to parse cached label:", error);
+        // Continue with normal flow if label data is corrupted
+      }
     }
 
     // Try to load from sessionStorage first
@@ -81,6 +108,30 @@ export default function Step2Client({ shipmentId }: Step2ClientProps) {
           const errorData = await response.json().catch(() => ({}));
 
           if (response.status === 409) {
+            // Check if we have existing label data in sessionStorage
+            const existingLabel = sessionStorage.getItem(`label:${shipmentId}`);
+            if (existingLabel) {
+              try {
+                const labelData = JSON.parse(existingLabel);
+                toast.success("Label already purchased! Redirecting to print...");
+                
+                // Redirect to existing label
+                const params = new URLSearchParams({
+                  shipmentId: shipmentId,
+                  url: labelData.labelUrl,
+                  format: labelData.labelFormat,
+                  tracking: labelData.trackingCode,
+                });
+                
+                setTimeout(() => {
+                  router.push(`/label?${params.toString()}`);
+                }, 1000);
+                return;
+              } catch (error) {
+                console.error("Failed to parse existing label:", error);
+              }
+            }
+            
             throw new Error(
               "This label has already been purchased. Please start over."
             );
@@ -176,14 +227,14 @@ export default function Step2Client({ shipmentId }: Step2ClientProps) {
     );
   }
 
-  if (loading) {
+  if (loading || redirectingToLabel) {
     return (
       <div className="space-y-6">
         <ProgressIndicator />
         <Card>
           <CardContent className="pt-6 text-center">
             <Loader2 className="mx-auto h-8 w-8 animate-spin mb-4" />
-            <p>Loading available rates...</p>
+            <p>{redirectingToLabel ? "Label already purchased! Redirecting..." : "Loading available rates..."}</p>
           </CardContent>
         </Card>
       </div>
