@@ -12,4 +12,10 @@ export default defineConfig({
       '@': resolve(__dirname, './src'),
     },
   },
+  define: {
+    global: 'globalThis',
+  },
+  esbuild: {
+    jsxInject: 'import React from "react"',
+  },
 });
