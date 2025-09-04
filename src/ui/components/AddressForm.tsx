@@ -36,6 +36,7 @@ interface AddressFormProps {
   onChange: (next: Address) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  errors?: Record<string, string>;
 }
 
 export function AddressForm({
@@ -44,6 +45,7 @@ export function AddressForm({
   onChange,
   disabled = false,
   readOnly = false,
+  errors = {},
 }: AddressFormProps) {
   const form = useForm({
     resolver: zodResolver(AddressSchema),
@@ -119,12 +121,16 @@ export function AddressForm({
                       fieldRefs.current.name = el;
                     }}
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.name}
+                    aria-invalid={!!form.formState.errors.name || !!errors.name}
                     onKeyDown={(e) => handleKeyDown(e, "street1")}
                     placeholder="Full name"
+                    className={errors.name ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.name && (
+                  <p className="text-sm font-medium text-destructive">{errors.name}</p>
+                )}
               </FormItem>
             )}
           />
@@ -142,12 +148,16 @@ export function AddressForm({
                       fieldRefs.current.street1 = el;
                     }}
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.street1}
+                    aria-invalid={!!form.formState.errors.street1 || !!errors.street1}
                     onKeyDown={(e) => handleKeyDown(e, "street2")}
                     placeholder="123 Main Street"
+                    className={errors.street1 ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.street1 && (
+                  <p className="text-sm font-medium text-destructive">{errors.street1}</p>
+                )}
               </FormItem>
             )}
           />
@@ -165,9 +175,10 @@ export function AddressForm({
                       fieldRefs.current.street2 = el;
                     }}
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.street2}
+                    aria-invalid={!!form.formState.errors.street2 || !!errors.street2}
                     onKeyDown={(e) => handleKeyDown(e, "city")}
                     placeholder="Apt, suite, etc. (optional)"
+                    className={errors.street2 ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
@@ -188,12 +199,16 @@ export function AddressForm({
                       fieldRefs.current.city = el;
                     }}
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.city}
+                    aria-invalid={!!form.formState.errors.city || !!errors.city}
                     onKeyDown={(e) => handleKeyDown(e, "zip")}
                     placeholder="City"
+                    className={errors.city ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.city && (
+                  <p className="text-sm font-medium text-destructive">{errors.city}</p>
+                )}
               </FormItem>
             )}
           />
@@ -211,8 +226,8 @@ export function AddressForm({
                 >
                   <FormControl>
                     <SelectTrigger
-                      aria-invalid={!!form.formState.errors.state}
-                      className="w-full"
+                      aria-invalid={!!form.formState.errors.state || !!errors.state}
+                      className={`w-full ${errors.state ? "border-destructive focus:border-destructive" : ""}`}
                     >
                       <SelectValue placeholder="Select state" />
                     </SelectTrigger>
@@ -226,6 +241,9 @@ export function AddressForm({
                   </SelectContent>
                 </Select>
                 <FormMessage />
+                {errors.state && (
+                  <p className="text-sm font-medium text-destructive">{errors.state}</p>
+                )}
               </FormItem>
             )}
           />
@@ -243,14 +261,18 @@ export function AddressForm({
                       fieldRefs.current.zip = el;
                     }}
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.zip}
+                    aria-invalid={!!form.formState.errors.zip || !!errors.zip}
                     onKeyDown={(e) => handleKeyDown(e, "phone")}
                     placeholder="12345"
                     maxLength={5}
                     pattern="[0-9]{5}"
+                    className={errors.zip ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.zip && (
+                  <p className="text-sm font-medium text-destructive">{errors.zip}</p>
+                )}
               </FormItem>
             )}
           />

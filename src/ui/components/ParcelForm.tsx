@@ -26,6 +26,7 @@ interface ParcelFormProps {
   onChange: (next: Parcel) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  errors?: Record<string, string>;
 }
 
 export function ParcelForm({
@@ -33,6 +34,7 @@ export function ParcelForm({
   onChange,
   disabled = false,
   readOnly = false,
+  errors = {},
 }: ParcelFormProps) {
   const [weightUnit, setWeightUnit] = useState<"oz" | "lb">("oz");
   const [displayWeight, setDisplayWeight] = useState<string>("");
@@ -144,7 +146,7 @@ export function ParcelForm({
                   onKeyDown={(e) => handleKeyDown(e, "lengthIn")}
                   onWheel={handleWheel}
                   placeholder={weightUnit === "oz" ? "15.9" : "0.99"}
-                  className="flex-1"
+                  className={`flex-1 ${errors.weightOz ? "border-destructive focus:border-destructive" : ""}`}
                 />
               </FormControl>
               <Select
@@ -165,6 +167,9 @@ export function ParcelForm({
               <p className="text-sm font-medium text-destructive">
                 {form.formState.errors.weightOz.message}
               </p>
+            )}
+            {errors.weightOz && (
+              <p className="text-sm font-medium text-destructive">{errors.weightOz}</p>
             )}
           </FormItem>
 
@@ -187,13 +192,17 @@ export function ParcelForm({
                     step="0.1"
                     min="0"
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.lengthIn}
+                    aria-invalid={!!form.formState.errors.lengthIn || !!errors.lengthIn}
                     onKeyDown={(e) => handleKeyDown(e, "widthIn")}
                     onWheel={handleWheel}
                     placeholder="e.g., 12"
+                    className={errors.lengthIn ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.lengthIn && (
+                  <p className="text-sm font-medium text-destructive">{errors.lengthIn}</p>
+                )}
               </FormItem>
             )}
           />
@@ -217,13 +226,17 @@ export function ParcelForm({
                     step="0.1"
                     min="0"
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.widthIn}
+                    aria-invalid={!!form.formState.errors.widthIn || !!errors.widthIn}
                     onKeyDown={(e) => handleKeyDown(e, "heightIn")}
                     onWheel={handleWheel}
                     placeholder="e.g., 8"
+                    className={errors.widthIn ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.widthIn && (
+                  <p className="text-sm font-medium text-destructive">{errors.widthIn}</p>
+                )}
               </FormItem>
             )}
           />
@@ -247,13 +260,17 @@ export function ParcelForm({
                     step="0.1"
                     min="0"
                     disabled={disabled || readOnly}
-                    aria-invalid={!!form.formState.errors.heightIn}
+                    aria-invalid={!!form.formState.errors.heightIn || !!errors.heightIn}
                     onKeyDown={(e) => handleKeyDown(e)}
                     onWheel={handleWheel}
                     placeholder="e.g., 4"
+                    className={errors.heightIn ? "border-destructive focus:border-destructive" : ""}
                   />
                 </FormControl>
                 <FormMessage />
+                {errors.heightIn && (
+                  <p className="text-sm font-medium text-destructive">{errors.heightIn}</p>
+                )}
               </FormItem>
             )}
           />

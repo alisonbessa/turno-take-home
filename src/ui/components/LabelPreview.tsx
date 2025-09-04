@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Printer, ExternalLink, Copy, Check } from "lucide-react";
+import Image from "next/image";
 
 interface LabelPreviewProps {
   labelUrl: string;
@@ -110,7 +111,7 @@ export function LabelPreview({
             </head>
             <body>
               <div class="label-container">
-                <img src="${labelUrl}" alt="Shipping Label" onload="window.print(); window.close();" />
+                <img src="${labelUrl}" alt="Shipping Label" onload="setTimeout(() => { window.print(); setTimeout(() => window.close(), 1000); }, 500);" />
               </div>
             </body>
           </html>
@@ -152,12 +153,7 @@ export function LabelPreview({
         </div>
 
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleOpenInNewTab}
-            className="hidden sm:flex"
-          >
+          <Button variant="secondary" onClick={handleOpenInNewTab}>
             <ExternalLink className="mr-2 h-4 w-4" />
             Open in New Tab
           </Button>
@@ -211,7 +207,7 @@ export function LabelPreview({
                   PDF preview not available
                 </p>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleOpenInNewTab}
                   className="pointer-events-auto"
                 >
@@ -223,11 +219,14 @@ export function LabelPreview({
           </div>
         ) : (
           <div className="p-4">
-            <img
+            <Image
               src={labelUrl}
               alt="Shipping label"
+              width={600}
+              height={800}
               className="mx-auto max-w-full h-auto rounded border"
               aria-label="Shipping label preview"
+              unoptimized
             />
           </div>
         )}

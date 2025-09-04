@@ -42,7 +42,28 @@ export default function Step1Client() {
     heightIn: 0,
   });
 
+  const [formErrors, setFormErrors] = useState<{
+    from: Record<string, string>;
+    to: Record<string, string>;
+    parcel: Record<string, string>;
+  }>({
+    from: {},
+    to: {},
+    parcel: {},
+  });
+
   const [pending, startTransition] = useTransition();
+
+  // Clear specific field error when user starts typing
+  const clearFieldError = (section: 'from' | 'to' | 'parcel', field: string) => {
+    setFormErrors(prev => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [field]: undefined
+      }
+    }));
+  };
 
   const isFormValid = useMemo(() => {
     const fromValid =
@@ -71,8 +92,84 @@ export default function Step1Client() {
   }, [from, to, parcel]);
 
   const handleSubmit = () => {
-    if (!isFormValid) {
-      toast.error("Please fill in all required fields");
+    // Clear previous errors
+    const newErrors = {
+      from: {} as Record<string, string>,
+      to: {} as Record<string, string>,
+      parcel: {} as Record<string, string>,
+    };
+    
+    const errorMessages = [];
+    
+    // Validate from address
+    if (!from.name?.trim()) {
+      newErrors.from.name = "Name is required";
+      errorMessages.push("From address name is required");
+    }
+    if (!from.street1?.trim()) {
+      newErrors.from.street1 = "Street address is required";
+      errorMessages.push("From address street is required");
+    }
+    if (!from.city?.trim()) {
+      newErrors.from.city = "City is required";
+      errorMessages.push("From address city is required");
+    }
+    if (!from.state || from.state === "") {
+      newErrors.from.state = "State is required";
+      errorMessages.push("From address state is required");
+    }
+    if (!from.zip?.match(/^\d{5}$/)) {
+      newErrors.from.zip = "ZIP must be 5 digits";
+      errorMessages.push("From address ZIP must be 5 digits");
+    }
+    
+    // Validate to address
+    if (!to.name?.trim()) {
+      newErrors.to.name = "Name is required";
+      errorMessages.push("To address name is required");
+    }
+    if (!to.street1?.trim()) {
+      newErrors.to.street1 = "Street address is required";
+      errorMessages.push("To address street is required");
+    }
+    if (!to.city?.trim()) {
+      newErrors.to.city = "City is required";
+      errorMessages.push("To address city is required");
+    }
+    if (!to.state || to.state === "") {
+      newErrors.to.state = "State is required";
+      errorMessages.push("To address state is required");
+    }
+    if (!to.zip?.match(/^\d{5}$/)) {
+      newErrors.to.zip = "ZIP must be 5 digits";
+      errorMessages.push("To address ZIP must be 5 digits");
+    }
+    
+    // Validate parcel
+    if (parcel.weightOz <= 0) {
+      newErrors.parcel.weightOz = "Weight is required";
+      errorMessages.push("Package weight is required");
+    }
+    if (parcel.lengthIn <= 0) {
+      newErrors.parcel.lengthIn = "Length is required";
+      errorMessages.push("Package length is required");
+    }
+    if (parcel.widthIn <= 0) {
+      newErrors.parcel.widthIn = "Width is required";
+      errorMessages.push("Package width is required");
+    }
+    if (parcel.heightIn <= 0) {
+      newErrors.parcel.heightIn = "Height is required";
+      errorMessages.push("Package height is required");
+    }
+    
+    // Set errors for highlighting
+    setFormErrors(newErrors);
+    
+    if (errorMessages.length > 0) {
+      toast.error("Please fix the highlighted fields", {
+        description: `${errorMessages.length} field${errorMessages.length === 1 ? "" : "s"} need${errorMessages.length === 1 ? "s" : ""} attention`,
+      });
       return;
     }
 
@@ -186,41 +283,66 @@ export default function Step1Client() {
 
       {/* Address forms */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card>
-          <CardContent className="pt-6">
-            <AddressForm
-              prefix="from"
-              value={from}
-              onChange={setFrom}
-              disabled={pending}
-            />
-          </CardContent>
+        <Card className="p-6">
+          <AddressForm
+            prefix="from"
+            value={from}
+            onChange={(value) => {
+              setFrom(value);
+              // Clear errors for changed fields
+              Object.keys(value).forEach(field => {
+                if (value[field as keyof Address] !== from[field as keyof Address]) {
+                  clearFieldError('from', field);
+                }
+              });
+            }}
+            disabled={pending}
+            errors={formErrors.from}
+          />
         </Card>
 
-        <Card>
-          <CardContent className="pt-6">
-            <AddressForm
-              prefix="to"
-              value={to}
-              onChange={setTo}
-              disabled={pending}
-            />
-          </CardContent>
+        <Card className="p-6">
+          <AddressForm
+            prefix="to"
+            value={to}
+            onChange={(value) => {
+              setTo(value);
+              // Clear errors for changed fields
+              Object.keys(value).forEach(field => {
+                if (value[field as keyof Address] !== to[field as keyof Address]) {
+                  clearFieldError('to', field);
+                }
+              });
+            }}
+            disabled={pending}
+            errors={formErrors.to}
+          />
         </Card>
       </div>
 
       {/* Package form */}
-      <Card>
-        <CardContent className="pt-6">
-          <ParcelForm value={parcel} onChange={setParcel} disabled={pending} />
-        </CardContent>
+      <Card className="p-6">
+        <ParcelForm 
+          value={parcel} 
+          onChange={(value) => {
+            setParcel(value);
+            // Clear errors for changed fields
+            Object.keys(value).forEach(field => {
+              if (value[field as keyof Parcel] !== parcel[field as keyof Parcel]) {
+                clearFieldError('parcel', field);
+              }
+            });
+          }} 
+          disabled={pending} 
+          errors={formErrors.parcel}
+        />
       </Card>
 
       {/* Submit button */}
       <div className="flex justify-center">
         <Button
           onClick={handleSubmit}
-          disabled={pending || !isFormValid}
+          disabled={pending}
           size="lg"
           className="min-w-[200px]"
         >

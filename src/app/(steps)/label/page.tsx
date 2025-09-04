@@ -75,17 +75,8 @@ export default async function LabelPage({ searchParams }: PageProps) {
       
       <ProgressIndicator />
       
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-start mb-6">
         <NewShipmentButton />
-        
-        {tracking && (
-          <div className="text-sm">
-            <span className="text-muted-foreground">Tracking: </span>
-            <code className="bg-muted px-2 py-1 rounded text-sm font-mono">
-              {tracking}
-            </code>
-          </div>
-        )}
       </div>
 
       <LabelPreview labelUrl={url} format={format} trackingCode={tracking} />
