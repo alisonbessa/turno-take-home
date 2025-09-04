@@ -1,0 +1,186 @@
+import type { 
+  CreateShipmentInput, 
+  CreateShipmentOutput, 
+  BuyLabelInput, 
+  BuyLabelOutput 
+} from "@/domain/schemas/usecases";
+import type { Address } from "@/domain/schemas/address";
+import type { Rate } from "@/domain/schemas/shipment";
+
+const EASYPOST_API_BASE = "https://api.easypost.com/v2";
+
+export async function createShipmentAndListUSPSRates(
+  input: CreateShipmentInput
+): Promise<CreateShipmentOutput> {
+  const apiKey = process.env.EASYPOST_API_KEY;
+  if (!apiKey) {
+    throw new Error("EasyPost API key not configured");
+  }
+
+  try {
+    // Create and verify addresses
+    const fromAddress = await createAndVerifyAddress(input.from, apiKey);
+    const toAddress = await createAndVerifyAddress(input.to, apiKey);
+
+    // Create shipment
+    const shipmentResponse = await fetch(`${EASYPOST_API_BASE}/shipments`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        shipment: {
+          from_address: fromAddress,
+          to_address: toAddress,
+          parcel: {
+            weight: input.parcel.weightOz,
+            length: input.parcel.lengthIn,
+            width: input.parcel.widthIn,
+            height: input.parcel.heightIn,
+          }
+        }
+      })
+    });
+
+    if (!shipmentResponse.ok) {
+      const error = await shipmentResponse.text();
+      throw new Error(`EasyPost shipment creation failed: ${error}`);
+    }
+
+    const shipmentData = await shipmentResponse.json();
+    
+    // Filter and normalize USPS rates
+    const uspsRates: Rate[] = shipmentData.rates
+      .filter((rate: any) => rate.carrier === "USPS")
+      .map((rate: any) => ({
+        id: rate.id,
+        carrier: "USPS" as const,
+        service: rate.service,
+        amount: parseFloat(rate.amount),
+        currency: "USD" as const,
+        deliveryDays: rate.delivery_days,
+        estDeliveryDate: rate.est_delivery_date,
+      }));
+
+    if (uspsRates.length === 0) {
+      throw new Error("No USPS rates available for this shipment");
+    }
+
+    return {
+      shipmentId: shipmentData.id,
+      from: normalizeEasyPostAddress(shipmentData.from_address),
+      to: normalizeEasyPostAddress(shipmentData.to_address),
+      rates: uspsRates,
+    };
+
+  } catch (error) {
+    throw new Error(`EasyPost integration error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function buyLabel(input: BuyLabelInput): Promise<BuyLabelOutput> {
+  const apiKey = process.env.EASYPOST_API_KEY;
+  if (!apiKey) {
+    throw new Error("EasyPost API key not configured");
+  }
+
+  try {
+    const buyResponse = await fetch(`${EASYPOST_API_BASE}/shipments/${input.shipmentId}/buy`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        rate: { id: input.rateId },
+        label_format: input.labelFormat.toLowerCase()
+      })
+    });
+
+    if (!buyResponse.ok) {
+      const errorText = await buyResponse.text();
+      
+      // Check for specific error cases
+      if (buyResponse.status === 409 || errorText.includes("already")) {
+        throw new Error("Shipment already has a purchased postage_label");
+      }
+      
+      throw new Error(`EasyPost label purchase failed: ${errorText}`);
+    }
+
+    const shipmentData = await buyResponse.json();
+    
+    // Get label URL - prefer requested format, fallback to available
+    let labelUrl: string;
+    let actualFormat: "PDF" | "PNG";
+    
+    if (input.labelFormat === "PDF" && shipmentData.postage_label?.label_pdf_url) {
+      labelUrl = shipmentData.postage_label.label_pdf_url;
+      actualFormat = "PDF";
+    } else if (input.labelFormat === "PNG" && shipmentData.postage_label?.label_png_url) {
+      labelUrl = shipmentData.postage_label.label_png_url;
+      actualFormat = "PNG";
+    } else if (shipmentData.postage_label?.label_pdf_url) {
+      labelUrl = shipmentData.postage_label.label_pdf_url;
+      actualFormat = "PDF";
+    } else if (shipmentData.postage_label?.label_png_url) {
+      labelUrl = shipmentData.postage_label.label_png_url;
+      actualFormat = "PNG";
+    } else {
+      throw new Error("No label URL found in EasyPost response");
+    }
+
+    return {
+      shipmentId: shipmentData.id,
+      rateId: input.rateId,
+      trackingCode: shipmentData.tracking_code || "",
+      labelUrl: labelUrl,
+      labelFormat: actualFormat,
+    };
+
+  } catch (error) {
+    throw new Error(`EasyPost integration error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+async function createAndVerifyAddress(address: Address, apiKey: string) {
+  const response = await fetch(`${EASYPOST_API_BASE}/addresses`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      address: {
+        name: address.name,
+        street1: address.street1,
+        street2: address.street2 || "",
+        city: address.city,
+        state: address.state,
+        zip: address.zip,
+        phone: address.phone || "",
+        verify: ["delivery"]
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Address verification failed: ${error}`);
+  }
+
+  return await response.json();
+}
+
+function normalizeEasyPostAddress(easyPostAddress: any): Address {
+  return {
+    name: easyPostAddress.name?.toUpperCase() || "",
+    street1: easyPostAddress.street1?.toUpperCase() || "",
+    street2: easyPostAddress.street2?.toUpperCase() || "",
+    city: easyPostAddress.city?.toUpperCase() || "",
+    state: easyPostAddress.state?.toUpperCase() || "",
+    zip: easyPostAddress.zip || "",
+    phone: easyPostAddress.phone || "",
+  };
+}
