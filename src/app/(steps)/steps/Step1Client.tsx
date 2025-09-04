@@ -14,54 +14,59 @@ import { Loader2 } from "lucide-react";
 
 export default function Step1Client() {
   const router = useRouter();
-  
+
   const [from, setFrom] = useState<Address>({
     name: "",
     street1: "",
     street2: "",
     city: "",
-    state: "CA",
+    state: "",
     zip: "",
     phone: "",
   });
-  
+
   const [to, setTo] = useState<Address>({
     name: "",
     street1: "",
     street2: "",
     city: "",
-    state: "NY",
+    state: "",
     zip: "",
     phone: "",
   });
-  
+
   const [parcel, setParcel] = useState<Parcel>({
-    weightOz: 15.9,
-    lengthIn: 12,
-    widthIn: 8,
-    heightIn: 4,
+    weightOz: 0,
+    lengthIn: 0,
+    widthIn: 0,
+    heightIn: 0,
   });
-  
+
   const [pending, startTransition] = useTransition();
 
   const isFormValid = useMemo(() => {
-    const fromValid = from.name?.trim() && 
-                     from.street1?.trim() && 
-                     from.city?.trim() && 
-                     from.state && 
-                     from.zip?.match(/^\d{5}$/);
-    
-    const toValid = to.name?.trim() && 
-                   to.street1?.trim() && 
-                   to.city?.trim() && 
-                   to.state && 
-                   to.zip?.match(/^\d{5}$/);
-    
-    const parcelValid = parcel.weightOz > 0 && 
-                       parcel.lengthIn > 0 && 
-                       parcel.widthIn > 0 && 
-                       parcel.heightIn > 0;
-    
+    const fromValid =
+      from.name?.trim() &&
+      from.street1?.trim() &&
+      from.city?.trim() &&
+      from.state &&
+      from.state !== "" &&
+      from.zip?.match(/^\d{5}$/);
+
+    const toValid =
+      to.name?.trim() &&
+      to.street1?.trim() &&
+      to.city?.trim() &&
+      to.state &&
+      to.state !== "" &&
+      to.zip?.match(/^\d{5}$/);
+
+    const parcelValid =
+      parcel.weightOz > 0 &&
+      parcel.lengthIn > 0 &&
+      parcel.widthIn > 0 &&
+      parcel.heightIn > 0;
+
     return fromValid && toValid && parcelValid;
   }, [from, to, parcel]);
 
@@ -81,53 +86,67 @@ export default function Step1Client() {
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          
+
           // Handle specific error cases
           if (response.status === 422) {
-            throw new Error(errorData.message || "Address not deliverable. Please check the address and try again.");
+            throw new Error(
+              errorData.message ||
+                "Address not deliverable. Please check the address and try again."
+            );
           }
-          
+
           if (response.status === 400) {
-            throw new Error(errorData.message || "Invalid address or package information. Please check your inputs.");
+            throw new Error(
+              errorData.message ||
+                "Invalid address or package information. Please check your inputs."
+            );
           }
-          
-          throw new Error(errorData.message || "Failed to create shipment. Please try again.");
+
+          throw new Error(
+            errorData.message || "Failed to create shipment. Please try again."
+          );
         }
 
         const summary: ShipmentSummary = await response.json();
 
         // Store rates in sessionStorage for Step 2
         sessionStorage.setItem(
-          `rates:${summary.shipmentId}`, 
+          `rates:${summary.shipmentId}`,
           JSON.stringify(summary.rates)
         );
-        
+
         // Store shipment summary for potential use
         sessionStorage.setItem(
-          `shipment:${summary.shipmentId}`, 
+          `shipment:${summary.shipmentId}`,
           JSON.stringify(summary)
         );
 
-        toast.success(`Found ${summary.rates.length} USPS rate${summary.rates.length === 1 ? '' : 's'}`);
-        
-        // Navigate to rates selection
-        router.push(`/rates?shipmentId=${encodeURIComponent(summary.shipmentId)}`);
+        toast.success(
+          `Found ${summary.rates.length} USPS rate${
+            summary.rates.length === 1 ? "" : "s"
+          }`
+        );
 
+        // Navigate to rates selection
+        router.push(
+          `/rates?shipmentId=${encodeURIComponent(summary.shipmentId)}`
+        );
       } catch (error) {
         console.error("Create shipment error:", error);
-        
+
         let message = "Unable to get shipping rates. Please try again.";
-        
+
         if (error instanceof Error) {
           if (error.message.includes("not deliverable")) {
             message = "Address not deliverable. Please check your addresses.";
           } else if (error.message.includes("Invalid")) {
             message = "Please check your address and package information.";
           } else if (error.message.includes("EasyPost error")) {
-            message = "Shipping service temporarily unavailable. Please try again.";
+            message =
+              "Shipping service temporarily unavailable. Please try again.";
           }
         }
-        
+
         toast.error("Cannot get rates", {
           description: message,
           action: {
@@ -169,20 +188,20 @@ export default function Step1Client() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card>
           <CardContent className="pt-6">
-            <AddressForm 
-              prefix="from" 
-              value={from} 
+            <AddressForm
+              prefix="from"
+              value={from}
               onChange={setFrom}
               disabled={pending}
             />
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-6">
-            <AddressForm 
-              prefix="to" 
-              value={to} 
+            <AddressForm
+              prefix="to"
+              value={to}
               onChange={setTo}
               disabled={pending}
             />
@@ -193,18 +212,14 @@ export default function Step1Client() {
       {/* Package form */}
       <Card>
         <CardContent className="pt-6">
-          <ParcelForm 
-            value={parcel} 
-            onChange={setParcel}
-            disabled={pending}
-          />
+          <ParcelForm value={parcel} onChange={setParcel} disabled={pending} />
         </CardContent>
       </Card>
 
       {/* Submit button */}
       <div className="flex justify-center">
-        <Button 
-          onClick={handleSubmit} 
+        <Button
+          onClick={handleSubmit}
           disabled={pending || !isFormValid}
           size="lg"
           className="min-w-[200px]"

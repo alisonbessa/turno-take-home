@@ -2,7 +2,11 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AddressSchema, StateCode, type Address } from "@/domain/schemas/address";
+import {
+  AddressSchema,
+  StateCode,
+  type Address,
+} from "@/domain/schemas/address";
 import {
   Form,
   FormControl,
@@ -34,12 +38,12 @@ interface AddressFormProps {
   readOnly?: boolean;
 }
 
-export function AddressForm({ 
-  prefix, 
-  value, 
-  onChange, 
-  disabled = false, 
-  readOnly = false 
+export function AddressForm({
+  prefix,
+  value,
+  onChange,
+  disabled = false,
+  readOnly = false,
 }: AddressFormProps) {
   const form = useForm({
     resolver: zodResolver(AddressSchema),
@@ -59,17 +63,14 @@ export function AddressForm({
 
   useEffect(() => {
     const subscription = form.watch((formData) => {
-      if (formData && typeof formData === 'object') {
+      if (formData && typeof formData === "object") {
         onChange(formData as Address);
       }
     });
     return () => subscription.unsubscribe();
   }, [onChange]);
 
-  const handleKeyDown = (
-    event: React.KeyboardEvent,
-    nextField?: string
-  ) => {
+  const handleKeyDown = (event: React.KeyboardEvent, nextField?: string) => {
     if (event.key === "Enter" && nextField && !readOnly && !disabled) {
       event.preventDefault();
       const nextInput = fieldRefs.current[nextField];
@@ -79,29 +80,30 @@ export function AddressForm({
     }
   };
 
-  const capitalize = (text: string) => 
+  const capitalize = (text: string) =>
     text.charAt(0).toUpperCase() + text.toLowerCase().slice(1);
 
   const formatPhoneNumber = (value: string) => {
     // Remove all non-digits
-    const digits = value.replace(/\D/g, '');
-    
+    const digits = value.replace(/\D/g, "");
+
     // Format as (XXX) XXX-XXXX
     if (digits.length <= 3) {
       return digits;
     } else if (digits.length <= 6) {
       return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
     } else {
-      return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+      return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(
+        6,
+        10
+      )}`;
     }
   };
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-medium">
-        {capitalize(prefix)} Address
-      </h3>
-      
+      <h3 className="text-lg font-medium">{capitalize(prefix)} Address</h3>
+
       <Form {...form}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField
@@ -113,7 +115,9 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
-                    ref={(el) => { fieldRefs.current.name = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.name = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.name}
                     onKeyDown={(e) => handleKeyDown(e, "street1")}
@@ -134,7 +138,9 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
-                    ref={(el) => { fieldRefs.current.street1 = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.street1 = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.street1}
                     onKeyDown={(e) => handleKeyDown(e, "street2")}
@@ -155,7 +161,9 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
-                    ref={(el) => { fieldRefs.current.street2 = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.street2 = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.street2}
                     onKeyDown={(e) => handleKeyDown(e, "city")}
@@ -176,11 +184,13 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
-                    ref={(el) => { fieldRefs.current.city = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.city = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.city}
                     onKeyDown={(e) => handleKeyDown(e, "zip")}
-                    placeholder="San Francisco"
+                    placeholder="City"
                   />
                 </FormControl>
                 <FormMessage />
@@ -194,13 +204,16 @@ export function AddressForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>State *</FormLabel>
-                <Select 
-                  onValueChange={field.onChange} 
+                <Select
+                  onValueChange={field.onChange}
                   value={field.value}
                   disabled={disabled || readOnly}
                 >
                   <FormControl>
-                    <SelectTrigger aria-invalid={!!form.formState.errors.state}>
+                    <SelectTrigger
+                      aria-invalid={!!form.formState.errors.state}
+                      className="w-full"
+                    >
                       <SelectValue placeholder="Select state" />
                     </SelectTrigger>
                   </FormControl>
@@ -226,7 +239,9 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
-                    ref={(el) => { fieldRefs.current.zip = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.zip = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.zip}
                     onKeyDown={(e) => handleKeyDown(e, "phone")}
@@ -254,7 +269,9 @@ export function AddressForm({
                       const value = formatPhoneNumber(e.target.value);
                       field.onChange(value);
                     }}
-                    ref={(el) => { fieldRefs.current.phone = el; }}
+                    ref={(el) => {
+                      fieldRefs.current.phone = el;
+                    }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.phone}
                     placeholder="(555) 123-4567"
@@ -274,17 +291,57 @@ export function AddressForm({
 
 function getStateName(code: string): string {
   const stateNames: Record<string, string> = {
-    AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
-    CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
-    HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa",
-    KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
-    MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri",
-    MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
-    NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio",
-    OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina",
-    SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
-    VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
-    DC: "District of Columbia"
+    AL: "Alabama",
+    AK: "Alaska",
+    AZ: "Arizona",
+    AR: "Arkansas",
+    CA: "California",
+    CO: "Colorado",
+    CT: "Connecticut",
+    DE: "Delaware",
+    FL: "Florida",
+    GA: "Georgia",
+    HI: "Hawaii",
+    ID: "Idaho",
+    IL: "Illinois",
+    IN: "Indiana",
+    IA: "Iowa",
+    KS: "Kansas",
+    KY: "Kentucky",
+    LA: "Louisiana",
+    ME: "Maine",
+    MD: "Maryland",
+    MA: "Massachusetts",
+    MI: "Michigan",
+    MN: "Minnesota",
+    MS: "Mississippi",
+    MO: "Missouri",
+    MT: "Montana",
+    NE: "Nebraska",
+    NV: "Nevada",
+    NH: "New Hampshire",
+    NJ: "New Jersey",
+    NM: "New Mexico",
+    NY: "New York",
+    NC: "North Carolina",
+    ND: "North Dakota",
+    OH: "Ohio",
+    OK: "Oklahoma",
+    OR: "Oregon",
+    PA: "Pennsylvania",
+    RI: "Rhode Island",
+    SC: "South Carolina",
+    SD: "South Dakota",
+    TN: "Tennessee",
+    TX: "Texas",
+    UT: "Utah",
+    VT: "Vermont",
+    VA: "Virginia",
+    WA: "Washington",
+    WV: "West Virginia",
+    WI: "Wisconsin",
+    WY: "Wyoming",
+    DC: "District of Columbia",
   };
   return stateNames[code] || code;
 }

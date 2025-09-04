@@ -16,7 +16,7 @@ export const AddressSchema = z.object({
   street1: z.string().min(3, "Street address must be at least 3 characters"),
   street2: z.string().optional().default(""),
   city: z.string().min(2, "City must be at least 2 characters"),
-  state: StateCode,
+  state: z.string().refine((val) => val === "" || StateCode.safeParse(val).success, "Please select a state"),
   zip: Zip5,
   phone: z.string().optional(),
 });
