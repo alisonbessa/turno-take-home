@@ -35,20 +35,22 @@ export function ParcelForm({
 
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  // Sync external value changes to form
   useEffect(() => {
-    form.reset(value);
-  }, [value, form]);
+    const currentValues = form.getValues();
+    const hasChanged = JSON.stringify(currentValues) !== JSON.stringify(value);
+    if (hasChanged) {
+      form.reset(value);
+    }
+  }, [value]);
 
-  // Watch form changes and notify parent
   useEffect(() => {
     const subscription = form.watch((formData) => {
-      if (form.formState.isValid && formData) {
+      if (formData && typeof formData === 'object') {
         onChange(formData as Parcel);
       }
     });
     return () => subscription.unsubscribe();
-  }, [form, onChange]);
+  }, [onChange]);
 
   const handleKeyDown = (
     event: React.KeyboardEvent<HTMLInputElement>,
@@ -61,31 +63,9 @@ export function ParcelForm({
         nextInput.focus();
       }
     }
-
-    // Handle arrow up/down for number adjustment
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      const input = event.currentTarget;
-      const currentValue = parseFloat(input.value) || 0;
-      const step = 0.1;
-      let newValue = currentValue;
-      
-      if (event.key === "ArrowUp") {
-        newValue = Math.round((currentValue + step) * 10) / 10;
-      } else if (event.key === "ArrowDown") {
-        newValue = Math.max(0, Math.round((currentValue - step) * 10) / 10);
-      }
-      
-      // Update the input value
-      input.value = newValue.toString();
-      
-      // Trigger form validation
-      const fieldName = input.name as keyof Parcel;
-      form.setValue(fieldName, newValue, { shouldValidate: true });
-    }
   };
 
   const handleWheel = (event: React.WheelEvent<HTMLInputElement>) => {
-    // Prevent scroll from changing the number input value
     event.currentTarget.blur();
   };
 
@@ -210,7 +190,7 @@ export function ParcelForm({
 
         <div className="text-sm text-muted-foreground">
           <p>Enter package dimensions in inches and weight in ounces.</p>
-          <p>Use arrow keys ↑↓ to adjust values by 0.1 increments.</p>
+          <p>Use the browser's number input controls or type values directly.</p>
         </div>
       </Form>
     </div>

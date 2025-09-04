@@ -24,7 +24,7 @@ export const BuyLabelOutput = z.object({
   shipmentId: z.string(),
   rateId: z.string(),
   trackingCode: z.string(),
-  labelUrl: z.string().url("Invalid URL format"),
+  labelUrl: z.string(),
   labelFormat: z.enum(["PDF", "PNG"]),
 });
 export type BuyLabelOutput = z.infer<typeof BuyLabelOutput>;

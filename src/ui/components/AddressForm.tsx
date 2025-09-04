@@ -49,20 +49,22 @@ export function AddressForm({
 
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  // Sync external value changes to form
   useEffect(() => {
-    form.reset(value);
-  }, [value, form]);
+    const currentValues = form.getValues();
+    const hasChanged = JSON.stringify(currentValues) !== JSON.stringify(value);
+    if (hasChanged) {
+      form.reset(value);
+    }
+  }, [value]);
 
-  // Watch form changes and notify parent
   useEffect(() => {
     const subscription = form.watch((formData) => {
-      if (form.formState.isValid && formData) {
+      if (formData && typeof formData === 'object') {
         onChange(formData as Address);
       }
     });
     return () => subscription.unsubscribe();
-  }, [form, onChange]);
+  }, [onChange]);
 
   const handleKeyDown = (
     event: React.KeyboardEvent,
@@ -79,6 +81,20 @@ export function AddressForm({
 
   const capitalize = (text: string) => 
     text.charAt(0).toUpperCase() + text.toLowerCase().slice(1);
+
+  const formatPhoneNumber = (value: string) => {
+    // Remove all non-digits
+    const digits = value.replace(/\D/g, '');
+    
+    // Format as (XXX) XXX-XXXX
+    if (digits.length <= 3) {
+      return digits;
+    } else if (digits.length <= 6) {
+      return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    } else {
+      return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -233,11 +249,17 @@ export function AddressForm({
                 <FormControl>
                   <Input
                     {...field}
+                    value={field.value || ""}
+                    onChange={(e) => {
+                      const value = formatPhoneNumber(e.target.value);
+                      field.onChange(value);
+                    }}
                     ref={(el) => { fieldRefs.current.phone = el; }}
                     disabled={disabled || readOnly}
                     aria-invalid={!!form.formState.errors.phone}
                     placeholder="(555) 123-4567"
                     type="tel"
+                    maxLength={14}
                   />
                 </FormControl>
                 <FormMessage />

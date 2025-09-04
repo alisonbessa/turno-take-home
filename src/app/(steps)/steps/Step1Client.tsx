@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AddressForm } from "@/ui/components/AddressForm";
 import { ParcelForm } from "@/ui/components/ParcelForm";
@@ -15,7 +15,6 @@ import { Loader2 } from "lucide-react";
 export default function Step1Client() {
   const router = useRouter();
   
-  // Form state with sensible defaults
   const [from, setFrom] = useState<Address>({
     name: "",
     street1: "",
@@ -45,17 +44,29 @@ export default function Step1Client() {
   
   const [pending, startTransition] = useTransition();
 
-  const isFormValid = () => {
-    return (
-      from.name && from.street1 && from.city && from.state && from.zip &&
-      to.name && to.street1 && to.city && to.state && to.zip &&
-      parcel.weightOz > 0 && parcel.lengthIn > 0 && 
-      parcel.widthIn > 0 && parcel.heightIn > 0
-    );
-  };
+  const isFormValid = useMemo(() => {
+    const fromValid = from.name?.trim() && 
+                     from.street1?.trim() && 
+                     from.city?.trim() && 
+                     from.state && 
+                     from.zip?.match(/^\d{5}$/);
+    
+    const toValid = to.name?.trim() && 
+                   to.street1?.trim() && 
+                   to.city?.trim() && 
+                   to.state && 
+                   to.zip?.match(/^\d{5}$/);
+    
+    const parcelValid = parcel.weightOz > 0 && 
+                       parcel.lengthIn > 0 && 
+                       parcel.widthIn > 0 && 
+                       parcel.heightIn > 0;
+    
+    return fromValid && toValid && parcelValid;
+  }, [from, to, parcel]);
 
   const handleSubmit = () => {
-    if (!isFormValid()) {
+    if (!isFormValid) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -105,7 +116,17 @@ export default function Step1Client() {
       } catch (error) {
         console.error("Create shipment error:", error);
         
-        const message = error instanceof Error ? error.message : "Unknown error occurred";
+        let message = "Unable to get shipping rates. Please try again.";
+        
+        if (error instanceof Error) {
+          if (error.message.includes("not deliverable")) {
+            message = "Address not deliverable. Please check your addresses.";
+          } else if (error.message.includes("Invalid")) {
+            message = "Please check your address and package information.";
+          } else if (error.message.includes("EasyPost error")) {
+            message = "Shipping service temporarily unavailable. Please try again.";
+          }
+        }
         
         toast.error("Cannot get rates", {
           description: message,
@@ -184,7 +205,7 @@ export default function Step1Client() {
       <div className="flex justify-center">
         <Button 
           onClick={handleSubmit} 
-          disabled={pending || !isFormValid()}
+          disabled={pending || !isFormValid}
           size="lg"
           className="min-w-[200px]"
         >

@@ -4,7 +4,7 @@ import type {
   BuyLabelInput, 
   BuyLabelOutput 
 } from "@/domain/schemas/usecases";
-import type { Address } from "@/domain/schemas/address";
+import { type Address } from "@/domain/schemas/address";
 import type { Rate } from "@/domain/schemas/shipment";
 
 const EASYPOST_API_BASE = "https://api.easypost.com/v2";
@@ -53,15 +53,19 @@ export async function createShipmentAndListUSPSRates(
     // Filter and normalize USPS rates
     const uspsRates: Rate[] = shipmentData.rates
       .filter((rate: any) => rate.carrier === "USPS")
-      .map((rate: any) => ({
-        id: rate.id,
-        carrier: "USPS" as const,
-        service: rate.service,
-        amount: parseFloat(rate.amount),
-        currency: "USD" as const,
-        deliveryDays: rate.delivery_days,
-        estDeliveryDate: rate.est_delivery_date,
-      }));
+      .map((rate: any) => {
+        const amount = parseFloat(rate.rate || rate.amount || "0");
+        return {
+          id: rate.id,
+          carrier: "USPS" as const,
+          service: rate.service,
+          amount: isNaN(amount) ? 0 : amount,
+          currency: "USD" as const,
+          deliveryDays: rate.delivery_days || null,
+          estDeliveryDate: rate.est_delivery_date || null,
+        };
+      })
+      .filter((rate: Rate) => rate.amount > 0);
 
     if (uspsRates.length === 0) {
       throw new Error("No USPS rates available for this shipment");
