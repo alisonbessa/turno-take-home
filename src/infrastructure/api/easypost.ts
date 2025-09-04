@@ -188,3 +188,55 @@ function normalizeEasyPostAddress(easyPostAddress: any): Address {
     phone: easyPostAddress.phone || "",
   };
 }
+
+export async function getShipmentRates(shipmentId: string) {
+  const apiKey = process.env.EASYPOST_API_KEY;
+  if (!apiKey) {
+    throw new Error("EasyPost API key not configured");
+  }
+
+  try {
+    const response = await fetch(`${EASYPOST_API_BASE}/shipments/${shipmentId}`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error("Shipment not found");
+      }
+      const error = await response.text();
+      throw new Error(`EasyPost error: ${error}`);
+    }
+
+    const shipmentData = await response.json();
+    
+    // Filter and normalize USPS rates (reuse same logic)
+    const uspsRates: Rate[] = shipmentData.rates
+      ?.filter((rate: any) => rate.carrier === "USPS")
+      ?.map((rate: any) => {
+        const amount = parseFloat(rate.rate || rate.amount || "0");
+        return {
+          id: rate.id,
+          carrier: "USPS" as const,
+          service: rate.service,
+          amount: isNaN(amount) ? 0 : amount,
+          currency: "USD" as const,
+          deliveryDays: rate.delivery_days || null,
+          estDeliveryDate: rate.est_delivery_date || null,
+        };
+      })
+      ?.filter((rate: Rate) => rate.amount > 0) || [];
+
+    return {
+      shipmentId: shipmentData.id,
+      rates: uspsRates,
+    };
+
+  } catch (error) {
+    throw new Error(`Failed to get shipment rates: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
