@@ -3,10 +3,10 @@ import { getShipmentRates } from "@/infrastructure/api/easypost";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const shipmentId = params.id;
+    const { id: shipmentId } = await params;
     
     if (!shipmentId) {
       return NextResponse.json(

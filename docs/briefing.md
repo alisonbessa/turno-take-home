@@ -69,4 +69,4 @@ The task is time-boxed (~4h). The expectation is a functional prototype, not a p
 - [x] Error/loading/empty states
 - [x] Testing (Unity and Integration)
 - [x] README with instructions, assumptions, next steps
-- [ ] Deploy on Vercel
+- [x] Deploy on Vercel
