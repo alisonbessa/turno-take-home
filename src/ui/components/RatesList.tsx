@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { type Rate } from "@/domain/schemas/shipment";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
