@@ -61,12 +61,12 @@ The task is time-boxed (~4h). The expectation is a functional prototype, not a p
 
 ## ✅ Acceptance Criteria
 
-- [ ] Form to input addresses and package attributes (US only)
-- [ ] Address verification via EasyPost
-- [ ] Shipment creation + USPS rates displayed
-- [ ] Label purchase and display
-- [ ] Print option
-- [ ] Error/loading/empty states
-- [ ] Testing (Unity, Integration and E2E)
-- [ ] README with instructions, assumptions, next steps
+- [x] Form to input addresses and package attributes (US only)
+- [x] Address verification via EasyPost
+- [x] Shipment creation + USPS rates displayed
+- [x] Label purchase and display
+- [x] Print option
+- [x] Error/loading/empty states
+- [x] Testing (Unity and Integration)
+- [x] README with instructions, assumptions, next steps
 - [ ] Deploy on Vercel

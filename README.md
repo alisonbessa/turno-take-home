@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# USPS Shipping Label Tool
 
-## Getting Started
+A Next.js application for creating USPS shipping labels using the EasyPost API. Users can enter addresses and package details, view available rates, and generate shipping labels.
 
-First, run the development server:
+## Quick Start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### Environment Setup
+
+Create `.env.local` with your EasyPost API key:
+
+```
+EASYPOST_API_KEY=your_test_key_here
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Install & Run
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm install
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000)
 
-## Learn More
+### Testing
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Run all tests
+pnpm run test
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How It Works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The application follows a 3-step flow:
 
-## Deploy on Vercel
+### Step 1: Addresses & Package (/)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Enter "from" and "to" addresses (US only)
+- Input package dimensions and weight
+- Form validation with real-time error feedback
+- Creates EasyPost shipment and fetches USPS rates
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Step 2: Select Rate (/rates)
+
+- Displays available USPS shipping options
+- Shows service type, cost, and estimated delivery time
+- User selects preferred rate
+- Creates shipping label via EasyPost
+
+### Step 3: Print Label (/label)
+
+- Displays shipping label (PDF or PNG)
+- Print functionality with popup window
+- Shows tracking number
+- Download and print options
+
+## Assumptions
+
+- **US-only shipping**: All addresses must be within the United States
+- **USPS only**: Only USPS rates are displayed (filters out other carriers)
+- **Test environment**: Uses EasyPost test API keys and test addresses
+- **Session storage**: Rates and shipment data stored in browser session
+- **Basic error handling**: Network errors show user-friendly messages
+- **Modern browsers**: Requires JavaScript and popup support for printing
+
+## Architecture
+
+- **Frontend**: Next.js 15 with App Router and Turbopack
+- **React**: React 19.1.0 with modern concurrent features
+- **UI**: Tailwind CSS 4 with shadcn/ui components
+- **Validation**: Zod 4.1.5 schemas for type-safe form validation
+- **API**: EasyPost REST API for shipping operations
+- **State**: React state with sessionStorage persistence
+- **Testing**: Vitest 3.2.4 + React Testing Library for integration tests
+
+## What I'd Do Next
+
+### Near-term improvements:
+
+- **ZIP code address lookup**: Use postal code integration for address autocomplete
+- **E2E testing**: Playwright tests for complete user workflows
+- **Shipment history**: Store and display previous shipments
+- **Rate comparison**: Show savings vs other services
+- **Mobile optimization**: Better responsive design for phones
+
+### Advanced features:
+
+- **Webhook integration**: Real-time tracking updates
+- **Label broker QR codes**: Easy mobile scanning for tracking
+- **Batch shipping**: Multiple packages in one session
+- **International shipping**: Support for customs forms and international rates
+- **User accounts**: Save frequent addresses and preferences
