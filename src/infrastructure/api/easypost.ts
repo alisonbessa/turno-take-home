@@ -1,8 +1,8 @@
-import type { 
-  CreateShipmentInput, 
-  CreateShipmentOutput, 
-  BuyLabelInput, 
-  BuyLabelOutput 
+import type {
+  CreateShipmentInput,
+  CreateShipmentOutput,
+  BuyLabelInput,
+  BuyLabelOutput,
 } from "@/domain/schemas/usecases";
 import { type Address } from "@/domain/schemas/address";
 import type { Rate } from "@/domain/schemas/shipment";
@@ -26,7 +26,7 @@ export async function createShipmentAndListUSPSRates(
     const shipmentResponse = await fetch(`${EASYPOST_API_BASE}/shipments`, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -38,9 +38,9 @@ export async function createShipmentAndListUSPSRates(
             length: input.parcel.lengthIn,
             width: input.parcel.widthIn,
             height: input.parcel.heightIn,
-          }
-        }
-      })
+          },
+        },
+      }),
     });
 
     if (!shipmentResponse.ok) {
@@ -49,7 +49,7 @@ export async function createShipmentAndListUSPSRates(
     }
 
     const shipmentData = await shipmentResponse.json();
-    
+
     // Filter and normalize USPS rates
     const uspsRates: Rate[] = shipmentData.rates
       .filter((rate: any) => rate.carrier === "USPS")
@@ -77,9 +77,12 @@ export async function createShipmentAndListUSPSRates(
       to: normalizeEasyPostAddress(shipmentData.to_address),
       rates: uspsRates,
     };
-
   } catch (error) {
-    throw new Error(`EasyPost integration error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `EasyPost integration error: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
+    );
   }
 }
 
@@ -90,48 +93,60 @@ export async function buyLabel(input: BuyLabelInput): Promise<BuyLabelOutput> {
   }
 
   try {
-    const buyResponse = await fetch(`${EASYPOST_API_BASE}/shipments/${input.shipmentId}/buy`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        rate: { id: input.rateId },
-        label_format: input.labelFormat.toLowerCase()
-      })
-    });
+    const buyResponse = await fetch(
+      `${EASYPOST_API_BASE}/shipments/${input.shipmentId}/buy`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          rate: { id: input.rateId },
+          label_format: input.labelFormat.toLowerCase(),
+        }),
+      }
+    );
 
     if (!buyResponse.ok) {
       const errorText = await buyResponse.text();
-      
+
       // Check for specific error cases
       if (buyResponse.status === 409 || errorText.includes("already")) {
         throw new Error("Shipment already has a purchased postage_label");
       }
-      
+
       throw new Error(`EasyPost label purchase failed: ${errorText}`);
     }
 
     const shipmentData = await buyResponse.json();
-    
+
     // Get label URL - prefer requested format, fallback to available
     let labelUrl: string;
     let actualFormat: "PDF" | "PNG";
-    
-    if (input.labelFormat === "PDF" && shipmentData.postage_label?.label_pdf_url) {
-      labelUrl = shipmentData.postage_label.label_pdf_url;
+
+    const postageLabel = shipmentData.postage_label;
+    if (!postageLabel) {
+      throw new Error("No postage_label found in EasyPost response");
+    }
+
+    // EasyPost returns the label URL in different fields based on format
+    if (postageLabel.label_url) {
+      labelUrl = postageLabel.label_url;
+      // Determine format from file type or URL extension
+      if (postageLabel.label_file_type === "application/pdf" || labelUrl.includes('.pdf')) {
+        actualFormat = "PDF";
+      } else {
+        actualFormat = "PNG";
+      }
+    } else if (postageLabel.label_pdf_url) {
+      labelUrl = postageLabel.label_pdf_url;
       actualFormat = "PDF";
-    } else if (input.labelFormat === "PNG" && shipmentData.postage_label?.label_png_url) {
-      labelUrl = shipmentData.postage_label.label_png_url;
-      actualFormat = "PNG";
-    } else if (shipmentData.postage_label?.label_pdf_url) {
-      labelUrl = shipmentData.postage_label.label_pdf_url;
-      actualFormat = "PDF";
-    } else if (shipmentData.postage_label?.label_png_url) {
-      labelUrl = shipmentData.postage_label.label_png_url;
+    } else if (postageLabel.label_png_url) {
+      labelUrl = postageLabel.label_png_url;
       actualFormat = "PNG";
     } else {
+      console.log("Available label fields:", Object.keys(postageLabel));
       throw new Error("No label URL found in EasyPost response");
     }
 
@@ -142,31 +157,41 @@ export async function buyLabel(input: BuyLabelInput): Promise<BuyLabelOutput> {
       labelUrl: labelUrl,
       labelFormat: actualFormat,
     };
-
   } catch (error) {
-    throw new Error(`EasyPost integration error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `EasyPost integration error: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
+    );
   }
 }
 
 async function createAndVerifyAddress(address: Address, apiKey: string) {
+  const normalizedPhone = normalizePhoneNumber(address.phone || "");
+
+  const addressData: any = {
+    name: address.name,
+    street1: address.street1,
+    street2: address.street2 || "",
+    city: address.city,
+    state: address.state,
+    zip: address.zip,
+    verify: ["delivery"],
+  };
+
+  if (normalizedPhone) {
+    addressData.phone = normalizedPhone;
+  }
+
   const response = await fetch(`${EASYPOST_API_BASE}/addresses`, {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${apiKey}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      address: {
-        name: address.name,
-        street1: address.street1,
-        street2: address.street2 || "",
-        city: address.city,
-        state: address.state,
-        zip: address.zip,
-        phone: address.phone || "",
-        verify: ["delivery"]
-      }
-    })
+      address: addressData,
+    }),
   });
 
   if (!response.ok) {
@@ -175,6 +200,14 @@ async function createAndVerifyAddress(address: Address, apiKey: string) {
   }
 
   return await response.json();
+}
+
+function normalizePhoneNumber(phone: string): string {
+  if (!phone) return "";
+
+  const digits = phone.replace(/\D/g, "");
+
+  return digits.length === 10 ? digits : "";
 }
 
 function normalizeEasyPostAddress(easyPostAddress: any): Address {
@@ -196,13 +229,16 @@ export async function getShipmentRates(shipmentId: string) {
   }
 
   try {
-    const response = await fetch(`${EASYPOST_API_BASE}/shipments/${shipmentId}`, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await fetch(
+      `${EASYPOST_API_BASE}/shipments/${shipmentId}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
     if (!response.ok) {
       if (response.status === 404) {
@@ -213,30 +249,34 @@ export async function getShipmentRates(shipmentId: string) {
     }
 
     const shipmentData = await response.json();
-    
+
     // Filter and normalize USPS rates (reuse same logic)
-    const uspsRates: Rate[] = shipmentData.rates
-      ?.filter((rate: any) => rate.carrier === "USPS")
-      ?.map((rate: any) => {
-        const amount = parseFloat(rate.rate || rate.amount || "0");
-        return {
-          id: rate.id,
-          carrier: "USPS" as const,
-          service: rate.service,
-          amount: isNaN(amount) ? 0 : amount,
-          currency: "USD" as const,
-          deliveryDays: rate.delivery_days || null,
-          estDeliveryDate: rate.est_delivery_date || null,
-        };
-      })
-      ?.filter((rate: Rate) => rate.amount > 0) || [];
+    const uspsRates: Rate[] =
+      shipmentData.rates
+        ?.filter((rate: any) => rate.carrier === "USPS")
+        ?.map((rate: any) => {
+          const amount = parseFloat(rate.rate || rate.amount || "0");
+          return {
+            id: rate.id,
+            carrier: "USPS" as const,
+            service: rate.service,
+            amount: isNaN(amount) ? 0 : amount,
+            currency: "USD" as const,
+            deliveryDays: rate.delivery_days || null,
+            estDeliveryDate: rate.est_delivery_date || null,
+          };
+        })
+        ?.filter((rate: Rate) => rate.amount > 0) || [];
 
     return {
       shipmentId: shipmentData.id,
       rates: uspsRates,
     };
-
   } catch (error) {
-    throw new Error(`Failed to get shipment rates: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to get shipment rates: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
+    );
   }
 }

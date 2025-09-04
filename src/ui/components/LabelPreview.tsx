@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { 
-  Printer, 
-  ExternalLink, 
-  Copy, 
-  Check 
-} from "lucide-react";
+import { Printer, ExternalLink, Copy, Check } from "lucide-react";
 
 interface LabelPreviewProps {
   labelUrl: string;
@@ -16,10 +11,10 @@ interface LabelPreviewProps {
   trackingCode?: string;
 }
 
-export function LabelPreview({ 
-  labelUrl, 
-  format, 
-  trackingCode 
+export function LabelPreview({
+  labelUrl,
+  format,
+  trackingCode,
 }: LabelPreviewProps) {
   const [copied, setCopied] = useState(false);
 
@@ -32,11 +27,100 @@ export function LabelPreview({
           printWindow.print();
         };
       } else {
-        toast.error("Failed to open print window. Please allow pop-ups and try again.");
+        toast.error(
+          "Failed to open print window. Please allow pop-ups and try again."
+        );
       }
     } else {
-      // For PNG, print current page (the image will be printed)
-      window.print();
+      // For PNG, create a new window with just the image
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Shipping Label</title>
+              <style>
+                * {
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+                }
+                
+                body { 
+                  margin: 0; 
+                  padding: 20px;
+                  display: flex; 
+                  justify-content: center; 
+                  align-items: center; 
+                  min-height: 100vh;
+                  background: white;
+                }
+                
+                .label-container {
+                  display: flex;
+                  justify-content: center;
+                  align-items: center;
+                  width: 100%;
+                  height: 100%;
+                }
+                
+                img { 
+                  max-width: 100%; 
+                  max-height: 100vh;
+                  height: auto; 
+                  width: auto;
+                  object-fit: contain;
+                }
+                
+                @media print {
+                  @page {
+                    margin: 0.75in;
+                    size: auto;
+                  }
+                  
+                  body { 
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100vh;
+                    display: flex;
+                    justify-content: flex-start;
+                    align-items: flex-start;
+                    padding-top: 1in;
+                  }
+                  
+                  .label-container {
+                    width: 100%;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    margin-left: auto;
+                    margin-right: auto;
+                  }
+                  
+                  img { 
+                    max-width: 80%;
+                    max-height: 80%;
+                    width: auto;
+                    height: auto;
+                    object-fit: contain;
+                  }
+                }
+              </style>
+            </head>
+            <body>
+              <div class="label-container">
+                <img src="${labelUrl}" alt="Shipping Label" onload="window.print(); window.close();" />
+              </div>
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+      } else {
+        toast.error(
+          "Failed to open print window. Please allow pop-ups and try again."
+        );
+      }
     }
   };
 
@@ -46,7 +130,7 @@ export function LabelPreview({
 
   const handleCopyTracking = async () => {
     if (!trackingCode) return;
-    
+
     try {
       await navigator.clipboard.writeText(trackingCode);
       setCopied(true);
@@ -66,7 +150,7 @@ export function LabelPreview({
             Your {format} shipping label is ready
           </p>
         </div>
-        
+
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -77,7 +161,7 @@ export function LabelPreview({
             <ExternalLink className="mr-2 h-4 w-4" />
             Open in New Tab
           </Button>
-          
+
           <Button onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" />
             Print Label
@@ -94,7 +178,7 @@ export function LabelPreview({
                 {trackingCode}
               </code>
             </div>
-            
+
             <Button
               variant="ghost"
               size="sm"
@@ -123,7 +207,9 @@ export function LabelPreview({
             {/* Fallback message in case iframe fails */}
             <div className="absolute inset-0 flex items-center justify-center bg-muted rounded-lg opacity-0 pointer-events-none">
               <div className="text-center space-y-2">
-                <p className="text-muted-foreground">PDF preview not available</p>
+                <p className="text-muted-foreground">
+                  PDF preview not available
+                </p>
                 <Button
                   variant="outline"
                   onClick={handleOpenInNewTab}
@@ -148,35 +234,10 @@ export function LabelPreview({
       </div>
 
       <div className="text-sm text-muted-foreground space-y-1">
-        <p>• Click "Print Label" to print the shipping label</p>
+        <p>• Click "Print Label" to print only the shipping label</p>
         <p>• Save or screenshot this page for your records</p>
         <p>• The tracking code can be used to track your shipment</p>
       </div>
-      
-      {/* Print styles for PNG format */}
-      <style jsx>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          
-          .print-area,
-          .print-area * {
-            visibility: visible;
-          }
-          
-          .print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-          
-          .no-print {
-            display: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }
